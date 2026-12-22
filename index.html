@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Home Racer test drive</title>
+    <meta name="claude:search" content="A browser racing game prototype: drive a red box car round a flat test track with a chase camera, using the keyboard or a gamepad. Sliders change grip, suspension, engine power and steering while you drive, and a timer records laps through eight gates." />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body>
+    <div id="view"></div>
+    <div id="loading">Loading the track…</div>
+
+    <section id="timing" class="panel" aria-label="Lap times">
+      <div id="lap">–</div>
+      <dl>
+        <dt>Last</dt><dd id="last">–</dd>
+        <dt>Best</dt><dd id="best">–</dd>
+      </dl>
+      <div id="gate"></div>
+    </section>
+
+    <div id="speedo" class="panel"><span id="speed">0</span> km/h</div>
+
+    <details id="tuning" class="panel" open>
+      <summary>Car setup</summary>
+      <div id="sliders"></div>
+    </details>
+
+    <section id="help" class="panel" aria-label="Controls">
+      <p><kbd>WASD</kbd> or <kbd>arrows</kbd> drive, <kbd>Space</kbd> handbrake</p>
+      <p><kbd>R</kbd> back on road, <kbd>Backspace</kbd> restart</p>
+      <p>Gamepad: triggers, left stick, <kbd>A</kbd> handbrake, <kbd>Y</kbd> back on road</p>
+      <p id="pad"></p>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
