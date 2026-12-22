@@ -38,7 +38,7 @@ async function start(): Promise<void> {
   scene.add(sun, sun.target);
 
   const mapView = createMapView(map);
-  const carView = createCarView(carSpec);
+  const carView = await createCarView(carSpec);
   scene.add(mapView.object, carView.object);
   const chase = new ChaseCamera();
   const pose = car.createPose();

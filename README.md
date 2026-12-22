@@ -3,8 +3,8 @@
 A browser racing game. Arcade feel, not simulation.
 Built with Three.js (drawing), Rapier (physics), Vite and TypeScript.
 
-**Now: stage 1.** A box car on a flat test track, for getting the driving right
-before anything is made pretty.
+**Now: stage 2.** The modelled car, on the flat test track. The driving still needs
+a test drive to sign it off.
 
 ## Run it
 
@@ -44,10 +44,11 @@ To make slider settings permanent, change the stock numbers in `src/car/carSpec.
 
 ## Plan
 
-1. **Driving feel (now).** Done when a test drive says so.
-2. **Real car model, made in Blender.** Export as one `.glb` file with the body and
-   four wheels as separate, named parts. Only `src/car/carView.ts` changes; the
-   physics keeps its simple box. Aim for under about 50,000 triangles, 2K textures
+1. **Driving feel.** Done when a test drive says so.
+2. **Real car model, made in Blender (now).** `src/car/car.glb`: nose along -Z, origin
+   on the ground, parts named `body`, `wheel_FL`, `wheel_FR`, `wheel_RL` and
+   `wheel_RR`. To update the car, export over that file. `src/car/carView.ts` draws
+   it; the physics keeps its simple box. Aim for under about 50,000 triangles, 2K textures
    and 5 MB, so it still loads quickly.
 3. **Real streets.** A script turns OpenStreetMap road data into the `TrackMap`
    format in `src/map/types.ts`. Still to add for this: hills, junctions, and

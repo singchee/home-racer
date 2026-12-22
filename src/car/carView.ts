@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { CarPose } from '../physics/vehicle';
 import type { CarSpec } from './carSpec';
 
@@ -7,59 +8,50 @@ export interface CarView {
   update(pose: CarPose): void;
 }
 
-/** The box car. A modelled car later replaces this file and nothing else. */
-export function createCarView(spec: CarSpec): CarView {
-  const root = new THREE.Group();
-  const paint = new THREE.MeshStandardMaterial({ color: 0xd8432e, roughness: 0.45 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x1d2730, roughness: 0.2 });
-  const rubber = new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: 0.9 });
-  const pale = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.6 });
-  const lamp = new THREE.MeshBasicMaterial({ color: 0x5a0e0a });
+/** Same order as the physics: front left, front right, rear left, rear right. */
+const WHEELS = ['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR'];
 
-  const box = (x: number, y: number, z: number, material: THREE.Material, px = 0, py = 0, pz = 0) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(x, y, z), material);
-    mesh.position.set(px, py, pz);
-    mesh.castShadow = true;
-    root.add(mesh);
+/**
+ * The modelled car. car.glb has its nose along -Z, its origin on the ground, and
+ * five named parts: `body` and the four wheels, each wheel centred on its axle.
+ */
+export async function createCarView(spec: CarSpec): Promise<CarView> {
+  const { scene: root } = await new GLTFLoader().loadAsync(new URL('./car.glb', import.meta.url).href);
+
+  const part = (name: string) => {
+    const found = root.getObjectByName(name);
+    if (!found) throw new Error(`car.glb has no part called "${name}"`);
+    return found;
   };
-  const { halfX, halfY, halfZ } = spec.body;
-  box(halfX * 2, halfY * 2, halfZ * 2, paint);
-  box(halfX * 1.65, 0.46, 1.9, glass, 0, halfY + 0.23, 0.35);
-  box(halfX * 1.55, 0.05, 1.5, paint, 0, halfY + 0.48, 0.4);
-  box(0.3, 0.02, 1.25, pale, 0, halfY + 0.01, -1.25);
-  for (const side of [-1, 1]) {
-    box(0.4, 0.14, 0.05, pale, side * 0.58, 0.05, -halfZ - 0.01);
-    box(0.4, 0.14, 0.05, lamp, side * 0.58, 0.05, halfZ + 0.01);
-  }
+  const body = part('body');
+  const wheels = WHEELS.map(part);
+  for (const wheel of wheels) wheel.rotation.order = 'YXZ'; // steer, then roll about the steered axle
 
-  const { radius, width } = spec.wheel;
-  const tyreShape = new THREE.CylinderGeometry(radius, radius, width, 28).rotateZ(Math.PI / 2);
-  const spokeShape = new THREE.BoxGeometry(width + 0.02, radius * 1.3, 0.1);
-  const wheels = [0, 1, 2, 3].map(() => {
-    const steer = new THREE.Group();
-    const spin = new THREE.Group();
-    const tyre = new THREE.Mesh(tyreShape, rubber);
-    tyre.castShadow = true;
-    const spoke = new THREE.Mesh(spokeShape, pale);
-    const crossSpoke = new THREE.Mesh(spokeShape, pale);
-    crossSpoke.rotation.x = Math.PI / 2;
-    spin.add(tyre, spoke, crossSpoke);
-    steer.add(spin);
-    root.add(steer);
-    return { steer, spin };
+  // The physics measures from the tops of the springs, the model from the ground.
+  // Line them up where the springs settle under the car's own weight.
+  const { travel, frequency } = spec.suspension;
+  const sag = 9.81 / (2 * Math.PI * frequency) ** 2;
+  body.position.y = sag - travel - spec.wheel.radius;
+
+  let brakeLamp: THREE.MeshStandardMaterial | undefined;
+  root.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    node.castShadow = true;
+    node.receiveShadow = true;
+    if (node.material.name === 'car_light_rear') brakeLamp = node.material;
   });
+  brakeLamp?.emissive.setHex(0xff1a0a);
 
   return {
     object: root,
     update(pose) {
       root.position.copy(pose.position);
       root.quaternion.copy(pose.rotation);
-      lamp.color.setHex(pose.braking ? 0xff2a1a : 0x5a0e0a);
+      if (brakeLamp) brakeLamp.emissiveIntensity = pose.braking ? 1.6 : 0;
       pose.wheels.forEach((w, i) => {
         const wheel = wheels[i]!;
-        wheel.steer.position.copy(w.position);
-        wheel.steer.rotation.y = -w.steer;
-        wheel.spin.rotation.x = -w.spin;
+        wheel.position.copy(w.position);
+        wheel.rotation.set(-w.spin, -w.steer, 0);
       });
     },
   };
